@@ -1,0 +1,21 @@
+kubectl get pods -n app
+kubectl port-forward svc/backend 8080:8080 -n app
+kubectl port-forward svc/frontend 3000:80 -n app
+Open http://localhost:3000
+Trigger RPC
+Check logs
+
+
+kubectl exec -it deployment/backend -n app -- sh
+
+kubectl logs -f deployment/backend -n app
+
+kubectl logs -f deployment/frontend -n app
+
+
+docker build -t localhost/frontend:v2 ./vue-frontend
+docker build -t localhost/backend:v2 ./server 
+kubectl rollout restart deployment/backend -n app
+kubectl rollout restart deployment/frontend -n app  
+
+kubectl get pods -n app -w 
