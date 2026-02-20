@@ -35,11 +35,26 @@ const (
 const (
 	// LudoServiceGreetProcedure is the fully-qualified name of the LudoService's Greet RPC.
 	LudoServiceGreetProcedure = "/ludo.v1.LudoService/Greet"
+	// LudoServiceGetAllTasksProcedure is the fully-qualified name of the LudoService's GetAllTasks RPC.
+	LudoServiceGetAllTasksProcedure = "/ludo.v1.LudoService/GetAllTasks"
+	// LudoServiceGetTaskProcedure is the fully-qualified name of the LudoService's GetTask RPC.
+	LudoServiceGetTaskProcedure = "/ludo.v1.LudoService/GetTask"
+	// LudoServiceCreateTaskProcedure is the fully-qualified name of the LudoService's CreateTask RPC.
+	LudoServiceCreateTaskProcedure = "/ludo.v1.LudoService/CreateTask"
+	// LudoServiceUpdateTaskProcedure is the fully-qualified name of the LudoService's UpdateTask RPC.
+	LudoServiceUpdateTaskProcedure = "/ludo.v1.LudoService/UpdateTask"
+	// LudoServiceDeleteTaskProcedure is the fully-qualified name of the LudoService's DeleteTask RPC.
+	LudoServiceDeleteTaskProcedure = "/ludo.v1.LudoService/DeleteTask"
 )
 
 // LudoServiceClient is a client for the ludo.v1.LudoService service.
 type LudoServiceClient interface {
 	Greet(context.Context, *connect.Request[v1.GreetRequest]) (*connect.Response[v1.GreetResponse], error)
+	GetAllTasks(context.Context, *connect.Request[v1.GetAllTasksRequest]) (*connect.Response[v1.GetAllTasksResponse], error)
+	GetTask(context.Context, *connect.Request[v1.GetTaskRequest]) (*connect.Response[v1.Task], error)
+	CreateTask(context.Context, *connect.Request[v1.CreateTaskRequest]) (*connect.Response[v1.Task], error)
+	UpdateTask(context.Context, *connect.Request[v1.UpdateTaskRequest]) (*connect.Response[v1.Task], error)
+	DeleteTask(context.Context, *connect.Request[v1.DeleteTaskRequest]) (*connect.Response[v1.EmptyResponse], error)
 }
 
 // NewLudoServiceClient constructs a client for the ludo.v1.LudoService service. By default, it uses
@@ -59,12 +74,47 @@ func NewLudoServiceClient(httpClient connect.HTTPClient, baseURL string, opts ..
 			connect.WithSchema(ludoServiceMethods.ByName("Greet")),
 			connect.WithClientOptions(opts...),
 		),
+		getAllTasks: connect.NewClient[v1.GetAllTasksRequest, v1.GetAllTasksResponse](
+			httpClient,
+			baseURL+LudoServiceGetAllTasksProcedure,
+			connect.WithSchema(ludoServiceMethods.ByName("GetAllTasks")),
+			connect.WithClientOptions(opts...),
+		),
+		getTask: connect.NewClient[v1.GetTaskRequest, v1.Task](
+			httpClient,
+			baseURL+LudoServiceGetTaskProcedure,
+			connect.WithSchema(ludoServiceMethods.ByName("GetTask")),
+			connect.WithClientOptions(opts...),
+		),
+		createTask: connect.NewClient[v1.CreateTaskRequest, v1.Task](
+			httpClient,
+			baseURL+LudoServiceCreateTaskProcedure,
+			connect.WithSchema(ludoServiceMethods.ByName("CreateTask")),
+			connect.WithClientOptions(opts...),
+		),
+		updateTask: connect.NewClient[v1.UpdateTaskRequest, v1.Task](
+			httpClient,
+			baseURL+LudoServiceUpdateTaskProcedure,
+			connect.WithSchema(ludoServiceMethods.ByName("UpdateTask")),
+			connect.WithClientOptions(opts...),
+		),
+		deleteTask: connect.NewClient[v1.DeleteTaskRequest, v1.EmptyResponse](
+			httpClient,
+			baseURL+LudoServiceDeleteTaskProcedure,
+			connect.WithSchema(ludoServiceMethods.ByName("DeleteTask")),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
 // ludoServiceClient implements LudoServiceClient.
 type ludoServiceClient struct {
-	greet *connect.Client[v1.GreetRequest, v1.GreetResponse]
+	greet       *connect.Client[v1.GreetRequest, v1.GreetResponse]
+	getAllTasks *connect.Client[v1.GetAllTasksRequest, v1.GetAllTasksResponse]
+	getTask     *connect.Client[v1.GetTaskRequest, v1.Task]
+	createTask  *connect.Client[v1.CreateTaskRequest, v1.Task]
+	updateTask  *connect.Client[v1.UpdateTaskRequest, v1.Task]
+	deleteTask  *connect.Client[v1.DeleteTaskRequest, v1.EmptyResponse]
 }
 
 // Greet calls ludo.v1.LudoService.Greet.
@@ -72,9 +122,39 @@ func (c *ludoServiceClient) Greet(ctx context.Context, req *connect.Request[v1.G
 	return c.greet.CallUnary(ctx, req)
 }
 
+// GetAllTasks calls ludo.v1.LudoService.GetAllTasks.
+func (c *ludoServiceClient) GetAllTasks(ctx context.Context, req *connect.Request[v1.GetAllTasksRequest]) (*connect.Response[v1.GetAllTasksResponse], error) {
+	return c.getAllTasks.CallUnary(ctx, req)
+}
+
+// GetTask calls ludo.v1.LudoService.GetTask.
+func (c *ludoServiceClient) GetTask(ctx context.Context, req *connect.Request[v1.GetTaskRequest]) (*connect.Response[v1.Task], error) {
+	return c.getTask.CallUnary(ctx, req)
+}
+
+// CreateTask calls ludo.v1.LudoService.CreateTask.
+func (c *ludoServiceClient) CreateTask(ctx context.Context, req *connect.Request[v1.CreateTaskRequest]) (*connect.Response[v1.Task], error) {
+	return c.createTask.CallUnary(ctx, req)
+}
+
+// UpdateTask calls ludo.v1.LudoService.UpdateTask.
+func (c *ludoServiceClient) UpdateTask(ctx context.Context, req *connect.Request[v1.UpdateTaskRequest]) (*connect.Response[v1.Task], error) {
+	return c.updateTask.CallUnary(ctx, req)
+}
+
+// DeleteTask calls ludo.v1.LudoService.DeleteTask.
+func (c *ludoServiceClient) DeleteTask(ctx context.Context, req *connect.Request[v1.DeleteTaskRequest]) (*connect.Response[v1.EmptyResponse], error) {
+	return c.deleteTask.CallUnary(ctx, req)
+}
+
 // LudoServiceHandler is an implementation of the ludo.v1.LudoService service.
 type LudoServiceHandler interface {
 	Greet(context.Context, *connect.Request[v1.GreetRequest]) (*connect.Response[v1.GreetResponse], error)
+	GetAllTasks(context.Context, *connect.Request[v1.GetAllTasksRequest]) (*connect.Response[v1.GetAllTasksResponse], error)
+	GetTask(context.Context, *connect.Request[v1.GetTaskRequest]) (*connect.Response[v1.Task], error)
+	CreateTask(context.Context, *connect.Request[v1.CreateTaskRequest]) (*connect.Response[v1.Task], error)
+	UpdateTask(context.Context, *connect.Request[v1.UpdateTaskRequest]) (*connect.Response[v1.Task], error)
+	DeleteTask(context.Context, *connect.Request[v1.DeleteTaskRequest]) (*connect.Response[v1.EmptyResponse], error)
 }
 
 // NewLudoServiceHandler builds an HTTP handler from the service implementation. It returns the path
@@ -90,10 +170,50 @@ func NewLudoServiceHandler(svc LudoServiceHandler, opts ...connect.HandlerOption
 		connect.WithSchema(ludoServiceMethods.ByName("Greet")),
 		connect.WithHandlerOptions(opts...),
 	)
+	ludoServiceGetAllTasksHandler := connect.NewUnaryHandler(
+		LudoServiceGetAllTasksProcedure,
+		svc.GetAllTasks,
+		connect.WithSchema(ludoServiceMethods.ByName("GetAllTasks")),
+		connect.WithHandlerOptions(opts...),
+	)
+	ludoServiceGetTaskHandler := connect.NewUnaryHandler(
+		LudoServiceGetTaskProcedure,
+		svc.GetTask,
+		connect.WithSchema(ludoServiceMethods.ByName("GetTask")),
+		connect.WithHandlerOptions(opts...),
+	)
+	ludoServiceCreateTaskHandler := connect.NewUnaryHandler(
+		LudoServiceCreateTaskProcedure,
+		svc.CreateTask,
+		connect.WithSchema(ludoServiceMethods.ByName("CreateTask")),
+		connect.WithHandlerOptions(opts...),
+	)
+	ludoServiceUpdateTaskHandler := connect.NewUnaryHandler(
+		LudoServiceUpdateTaskProcedure,
+		svc.UpdateTask,
+		connect.WithSchema(ludoServiceMethods.ByName("UpdateTask")),
+		connect.WithHandlerOptions(opts...),
+	)
+	ludoServiceDeleteTaskHandler := connect.NewUnaryHandler(
+		LudoServiceDeleteTaskProcedure,
+		svc.DeleteTask,
+		connect.WithSchema(ludoServiceMethods.ByName("DeleteTask")),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/ludo.v1.LudoService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case LudoServiceGreetProcedure:
 			ludoServiceGreetHandler.ServeHTTP(w, r)
+		case LudoServiceGetAllTasksProcedure:
+			ludoServiceGetAllTasksHandler.ServeHTTP(w, r)
+		case LudoServiceGetTaskProcedure:
+			ludoServiceGetTaskHandler.ServeHTTP(w, r)
+		case LudoServiceCreateTaskProcedure:
+			ludoServiceCreateTaskHandler.ServeHTTP(w, r)
+		case LudoServiceUpdateTaskProcedure:
+			ludoServiceUpdateTaskHandler.ServeHTTP(w, r)
+		case LudoServiceDeleteTaskProcedure:
+			ludoServiceDeleteTaskHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -105,4 +225,24 @@ type UnimplementedLudoServiceHandler struct{}
 
 func (UnimplementedLudoServiceHandler) Greet(context.Context, *connect.Request[v1.GreetRequest]) (*connect.Response[v1.GreetResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("ludo.v1.LudoService.Greet is not implemented"))
+}
+
+func (UnimplementedLudoServiceHandler) GetAllTasks(context.Context, *connect.Request[v1.GetAllTasksRequest]) (*connect.Response[v1.GetAllTasksResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("ludo.v1.LudoService.GetAllTasks is not implemented"))
+}
+
+func (UnimplementedLudoServiceHandler) GetTask(context.Context, *connect.Request[v1.GetTaskRequest]) (*connect.Response[v1.Task], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("ludo.v1.LudoService.GetTask is not implemented"))
+}
+
+func (UnimplementedLudoServiceHandler) CreateTask(context.Context, *connect.Request[v1.CreateTaskRequest]) (*connect.Response[v1.Task], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("ludo.v1.LudoService.CreateTask is not implemented"))
+}
+
+func (UnimplementedLudoServiceHandler) UpdateTask(context.Context, *connect.Request[v1.UpdateTaskRequest]) (*connect.Response[v1.Task], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("ludo.v1.LudoService.UpdateTask is not implemented"))
+}
+
+func (UnimplementedLudoServiceHandler) DeleteTask(context.Context, *connect.Request[v1.DeleteTaskRequest]) (*connect.Response[v1.EmptyResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("ludo.v1.LudoService.DeleteTask is not implemented"))
 }
