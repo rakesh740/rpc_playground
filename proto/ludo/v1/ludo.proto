@@ -6,8 +6,8 @@ import "buf/validate/validate.proto";
 
 message GreetRequest {
   string name = 1 [(buf.validate.field).string = {
-    min_len: 1,
-    max_len: 50,
+    min_len: 1
+    max_len: 50
   }];
 }
 
@@ -15,6 +15,47 @@ message GreetResponse {
   string greeting = 1;
 }
 
+
+message Task {
+  string id = 1;
+  string title = 2;
+  bool completed = 3;
+}
+
+
+message GetAllTasksRequest {}
+
+message GetAllTasksResponse {
+  repeated Task tasks = 1;
+}
+
+
+message GetTaskRequest {
+  string id = 1;
+}
+
+message CreateTaskRequest {
+  string title = 1;
+}
+
+message UpdateTaskRequest {
+  string id = 1;
+  string title = 2;
+  bool completed = 3;
+}
+
+message DeleteTaskRequest {
+  string id = 1;
+}
+
+message EmptyResponse {}
+
+
 service LudoService {
-  rpc Greet(GreetRequest) returns (GreetResponse) {}
+  rpc Greet(GreetRequest) returns (GreetResponse);
+  rpc GetAllTasks(GetAllTasksRequest) returns (GetAllTasksResponse);
+  rpc GetTask(GetTaskRequest) returns (Task);
+  rpc CreateTask(CreateTaskRequest) returns (Task);
+  rpc UpdateTask(UpdateTaskRequest) returns (Task);
+  rpc DeleteTask(DeleteTaskRequest) returns (EmptyResponse);
 }
