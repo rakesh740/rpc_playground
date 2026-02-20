@@ -1,6 +1,7 @@
-<script setup lang="ts">
+<!-- <script lang="ts">
 import HelloWorld from './components/HelloWorld.vue'
 import TheWelcome from './components/TheWelcome.vue'
+import TodoApp from './components/TodoApp.vue'
 </script>
 
 <template>
@@ -14,6 +15,7 @@ import TheWelcome from './components/TheWelcome.vue'
 
   <main>
     <TheWelcome />
+    <TodoApp />
   </main>
 </template>
 
@@ -45,98 +47,346 @@ header {
   }
 }
 </style>
+ -->
 
-<!-- <script lang="ts">
-export default {
-  data() {
-    return {
-      names: ['Emil, Hans', 'Mustermann, Max', 'Tisch, Roman'],
-      selected: '',
-      prefix: '',
-      first: '',
-      last: ''
-    }
-  },
-  computed: {
-    filteredNames() {
-      return this.names.filter((n) =>
-        n.toLowerCase().startsWith(this.prefix.toLowerCase())
-      )
-    }
-  },
-  watch: {
-    selected(name) {
-      ;[this.last, this.first] = name.split(', ')
-    }
-  },
-  methods: {
-    create() {
-      if (this.hasValidInput()) {
-        const fullName = `${this.last}, ${this.first}`
-        if (!this.names.includes(fullName)) {
-          this.names.push(fullName)
-          this.first = this.last = ''
-        }
-      }
-    },
-    update() {
-      if (this.hasValidInput() && this.selected) {
-        const i = this.names.indexOf(this.selected)
-        this.names[i] = this.selected = `${this.last}, ${this.first}`
-      }
-    },
-    del() {
-      if (this.selected) {
-        const i = this.names.indexOf(this.selected)
-        this.names.splice(i, 1)
-        this.selected = this.first = this.last = ''
-      }
-    },
-    hasValidInput() {
-      return this.first.trim() && this.last.trim()
-    }
-  }
-}
-</script>
 
-<template>
-  <div><input v-model="prefix" placeholder="Filter prefix"></div>
+ <template>
+  <div class="app">
+    <!-- Header -->
+    <header class="app-header">
+      <div class="header-inner">
+        <div class="logo">
+          <span class="logo-mark">✓</span>
+          <h1>Taskflow</h1>
+        </div>
 
-  <select size="5" v-model="selected">
-    <option v-for="name in filteredNames" :key="name">{{ name }}</option>
-  </select>
+        <div class="header-stats">
+          <span>{{ activeTasks }} active</span>
+          <span class="dot" />
+          <span>{{ completedTasks }} done</span>
+        </div>
 
-  <label>Name: <input v-model="first"></label>
-  <label>Surname: <input v-model="last"></label>
+        <button class="btn btn-primary" @click="openCreate">
+          <svg viewBox="0 0 20 20" fill="currentColor" width="14" height="14">
+            <path fill-rule="evenodd" d="M10 3a1 1 0 011 1v5h5a1 1 0 110 2h-5v5a1 1 0 11-2 0v-5H4a1 1 0 110-2h5V4a1 1 0 011-1z" clip-rule="evenodd" />
+          </svg>
+          New Task
+        </button>
+      </div>
+    </header>
 
-  <div class="buttons">
-    <button @click="create">Create</button>
-    <button @click="update">Update</button>
-    <button @click="del">Delete</button>
+    <!-- Global error banner -->
+    <Transition name="fade">
+      <div v-if="globalError" class="error-banner" @click="globalError = null">
+        ⚠ {{ globalError }} <span class="dismiss">✕</span>
+      </div>
+    </Transition>
+
+    <!-- Main content -->
+    <main class="app-main">
+      <div v-if="loadingTasks" class="skeletons">
+        <div v-for="n in 4" :key="n" class="skeleton" />
+      </div>
+
+      <TodoList
+        v-else
+        :tasks="tasks"
+        :togglingId="togglingId"
+        :deletingId="deletingId"
+        @toggle="handleToggle"
+        @edit="openEdit"
+        @delete="handleDelete"
+      />
+    </main>
+
+    <!-- Create / Edit modal -->
+    <Transition name="fade">
+      <TodoForm
+        v-if="showForm"
+        :task="editingTask"
+        :loading="saving"
+        @submit="handleFormSubmit"
+        @cancel="closeForm"
+      />
+    </Transition>
   </div>
 </template>
 
+<script lang="ts">
+import { defineComponent } from 'vue';
+import { LudoClient } from './lib/todoApi';
+import TodoList from './components/TodoList.vue';
+import TodoForm from './components/TodoForm.vue';
+import type { Task, TaskPayload } from './types/types';
+
+interface AppData {
+  tasks: Task[];
+  loadingTasks: boolean;
+  saving: boolean;
+  togglingId: Task['id'] | null;
+  deletingId: Task['id'] | null;
+  globalError: string | null;
+  showForm: boolean;
+  editingTask: Task | null;
+}
+
+export default defineComponent({
+  name: 'TodoApp',
+
+  components: { TodoList, TodoForm },
+
+  data(): AppData {
+    return {
+      tasks: [],
+      loadingTasks: false,
+      saving: false,
+      togglingId: null,
+      deletingId: null,
+      globalError: null,
+      showForm: false,
+      editingTask: null,
+    };
+  },
+
+  computed: {
+    activeTasks(): number {
+      return this.tasks.filter((t) => !t.completed).length;
+    },
+    completedTasks(): number {
+      return this.tasks.filter((t) => t.completed).length;
+    },
+  },
+
+  created(): void {
+    this.fetchTasks();
+  },
+
+  methods: {
+    async fetchTasks(): Promise<void> {
+      this.loadingTasks = true;
+      this.globalError = null;
+      try {
+        this.tasks = await LudoClient.getAll();
+      } catch (err) {
+        this.globalError = `Failed to load tasks: ${(err as Error).message}`;
+      } finally {
+        this.loadingTasks = false;
+      }
+    },
+
+    openCreate(): void {
+      this.editingTask = null;
+      this.showForm = true;
+    },
+
+    openEdit(task: Task): void {
+      this.editingTask = task;
+      this.showForm = true;
+    },
+
+    closeForm(): void {
+      this.showForm = false;
+      this.editingTask = null;
+    },
+
+    async handleFormSubmit(payload: TaskPayload): Promise<void> {
+      this.saving = true;
+      this.globalError = null;
+      try {
+        if (this.editingTask) {
+          const updated = await LudoClient.update(this.editingTask.id, payload.title, false);
+          const idx = this.tasks.findIndex((t) => t.id === this.editingTask!.id);
+          if (idx !== -1) this.tasks.splice(idx, 1, updated);
+        } else {
+          var task = await LudoClient.create(payload.title)
+          this.tasks.unshift(task);
+        }
+        this.closeForm();
+      } catch (err) {
+        this.globalError = `Could not save task: ${(err as Error).message}`;
+      } finally {
+        this.showForm = false;
+        this.saving = false;
+      }
+    },
+
+    async handleToggle(task: Task): Promise<void> {
+      if (this.togglingId === task.id) return;
+      this.togglingId = task.id;
+      this.globalError = null;
+      try {
+        const updated = await LudoClient.update(task.id, task.title, !task.completed);
+        const idx = this.tasks.findIndex((t) => t.id === task.id);
+        if (idx !== -1) this.tasks.splice(idx, 1, updated);
+      } catch (err) {
+        this.globalError = `Could not update task: ${(err as Error).message}`;
+      } finally {
+        this.togglingId = null;
+      }
+    },
+
+    async handleDelete(task: Task): Promise<void> {
+      if (this.deletingId === task.id) return;
+      this.deletingId = task.id;
+      this.globalError = null;
+      try {
+        await LudoClient.delete(task.id);
+        this.tasks = this.tasks.filter((t) => t.id !== task.id);
+      } catch (err) {
+        this.globalError = `Could not delete task: ${(err as Error).message}`;
+      } finally {
+        this.deletingId = null;
+      }
+    },
+  },
+});
+</script>
+
 <style>
-* {
-  font-size: inherit;
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;700&display=swap');
+:root {
+  --font-display: 'IBM Plex Mono', monospace;
+  --font-body:    'IBM Plex Mono', monospace;
 }
 
-input {
-  display: block;
-  margin-bottom: 10px;
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html, body, #app { height: 100%; }
+
+body {
+  background: #fff;
+  color: #000;
+  font-family: var(--font-body);
+  font-size: 13px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
 }
 
-select {
-  float: left;
-  margin: 0 1em 1em 0;
-  width: 14em;
+.app {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
 }
 
-.buttons {
-  clear: both;
+.app-header {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  background: #fff;
+  border-bottom: 1px solid #000;
 }
 
-button + button {
-  margin-left: 5px;
+.header-inner {
+  max-width: 680px;
+  margin: 0 auto;
+  padding: 1rem 1.5rem;
+  display: flex;
+  align-items: center;
+  gap: 1.25rem;
 }
-</style> -->
+
+.logo {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  flex: 0 0 auto;
+}
+
+.logo-mark {
+  border: 1px solid #000;
+  font-size: 0.75rem;
+  font-weight: 700;
+  width: 24px;
+  height: 24px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.logo h1 {
+  font-family: var(--font-display);
+  font-size: 0.9rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.header-stats {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.75rem;
+  color: #666;
+  flex: 1;
+  letter-spacing: 0.04em;
+}
+
+.dot {
+  width: 2px;
+  height: 2px;
+  background: #999;
+  border-radius: 50%;
+}
+
+.app-main {
+  flex: 1;
+  max-width: 680px;
+  width: 100%;
+  margin: 0 auto;
+  padding: 2rem 1.5rem;
+}
+
+.skeletons { display: flex; flex-direction: column; gap: 1px; }
+.skeleton {
+  height: 52px;
+  background: #f5f5f5;
+  border: 1px solid #000;
+  animation: shimmer 1.4s infinite;
+}
+@keyframes shimmer {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.4; }
+}
+
+.error-banner {
+  max-width: 680px;
+  margin: 0.75rem auto 0;
+  padding: 0.65rem 1.2rem;
+  border: 1px solid #000;
+  font-size: 0.78rem;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  letter-spacing: 0.02em;
+}
+
+.dismiss { font-size: 0.75rem; }
+
+.btn {
+  cursor: pointer;
+  font-family: var(--font-body);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  padding: 0.5rem 1rem;
+  border: 1px solid #000;
+  background: transparent;
+  color: #000;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  transition: background 0.15s, color 0.15s;
+}
+.btn:active { opacity: 0.7; }
+
+.btn-primary {
+  background: #000;
+  color: #fff;
+  margin-left: auto;
+}
+.btn-primary:hover { background: #222; }
+
+.fade-enter-active, .fade-leave-active { transition: opacity 0.15s ease; }
+.fade-enter-from, .fade-leave-to { opacity: 0; }
+</style>
